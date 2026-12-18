@@ -794,7 +794,11 @@ export default function Plans() {
                   )}
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                      {t("manual.amountLabel")}
+                      {t(
+                        liveOrder?.currency === "BRL"
+                          ? "manual.amountLabelBRL"
+                          : "manual.amountLabel",
+                      )}
                     </p>
                     <div className="mt-1.5 flex items-center justify-between gap-2">
                       <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
@@ -873,11 +877,19 @@ export default function Plans() {
               </p>
               <p className="mt-1.5 whitespace-pre-wrap rounded-md border bg-card px-3 py-2.5 font-mono text-xs leading-5 text-foreground/90">
                 {manualInfo?.paypalEmail && liveOrder
-                  ? t("manual.paypalInstructions", {
-                      amount: formatUSD(liveOrder.amount),
-                      email: manualInfo.paypalEmail,
-                      ref: liveOrder.reference,
-                    }) +
+                  ? t(
+                      liveOrder.currency === "BRL"
+                        ? "manual.paypalInstructionsBRL"
+                        : "manual.paypalInstructions",
+                      {
+                        amount:
+                          liveOrder.currency === "BRL"
+                            ? formatBRL(liveOrder.amount)
+                            : formatUSD(liveOrder.amount),
+                        email: manualInfo.paypalEmail,
+                        ref: liveOrder.reference,
+                      },
+                    ) +
                     (manualInfo.instructions
                       ? `\n\n${manualInfo.instructions}`
                       : "")

@@ -399,10 +399,13 @@ benefícios, prova social e CTA.
   "manual.awaitingVerification": "aguardando verificação",
   "manual.paypalEmailLabel": "e-mail do PayPal — envie o pagamento para",
   "manual.amountLabel": "valor — em dólar (USD)",
+  "manual.amountLabelBRL": "valor — em reais (BRL)",
   "manual.copy": "copiar",
   "manual.copied": "copiado!",
   "manual.paypalInstructions":
     "Envie US$ {amount} via PayPal para {email}. Escolha \"Goods and Services\" (não \"Friends and Family\") e coloque o código {ref} na nota do pagamento. Depois volte aqui e toque em \"já paguei\".",
+  "manual.paypalInstructionsBRL":
+    "Envie R$ {amount} via PayPal para {email}. Escolha \"Goods and Services\" (não \"Friends and Family\") e coloque o código {ref} na nota do pagamento. Depois volte aqui e toque em \"já paguei\".",
   "manual.iHavePaid": "já paguei",
   "manual.iHavePaidOk": "Recebido! Vamos verificar o pagamento e liberar seus créditos.",
   "manual.iHavePaidErr": "Não foi possível marcar como pago. Tente novamente.",
@@ -800,10 +803,13 @@ social proof, and CTA.
   "manual.awaitingVerification": "awaiting verification",
   "manual.paypalEmailLabel": "PayPal email — send the payment to",
   "manual.amountLabel": "amount — in US dollars (USD)",
+  "manual.amountLabelBRL": "amount — in Brazilian reais (BRL)",
   "manual.copy": "copy",
   "manual.copied": "copied!",
   "manual.paypalInstructions":
     "Send US$ {amount} via PayPal to {email}. Choose \"Goods and Services\" (not \"Friends and Family\") and add the code {ref} in the payment note. Then come back here and tap \"I have paid\".",
+  "manual.paypalInstructionsBRL":
+    "Send R$ {amount} via PayPal to {email}. Choose \"Goods and Services\" (not \"Friends and Family\") and add the code {ref} in the payment note. Then come back here and tap \"I have paid\".",
   "manual.iHavePaid": "I have paid",
   "manual.iHavePaidOk": "Got it! We will verify the payment and release your credits.",
   "manual.iHavePaidErr": "Could not mark as paid. Try again.",
@@ -1199,10 +1205,13 @@ beneficios, prueba social y CTA.
   "manual.awaitingVerification": "esperando verificación",
   "manual.paypalEmailLabel": "correo de PayPal — envía el pago a",
   "manual.amountLabel": "importe — en dólares (USD)",
+  "manual.amountLabelBRL": "importe — en reales (BRL)",
   "manual.copy": "copiar",
   "manual.copied": "¡copiado!",
   "manual.paypalInstructions":
     "Envía US$ {amount} vía PayPal a {email}. Elige \"Goods and Services\" (no \"Friends and Family\") y pon el código {ref} en la nota del pago. Luego vuelve aquí y toca \"ya pagué\".",
+  "manual.paypalInstructionsBRL":
+    "Envía R$ {amount} vía PayPal a {email}. Elige \"Goods and Services\" (no \"Friends and Family\") y pon el código {ref} en la nota del pago. Luego vuelve aquí y toca \"ya pagué\".",
   "manual.iHavePaid": "ya pagué",
   "manual.iHavePaidOk": "¡Recibido! Verificaremos el pago y liberaremos tus créditos.",
   "manual.iHavePaidErr": "No se pudo marcar como pagado. Inténtalo de nuevo.",
