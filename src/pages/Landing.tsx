@@ -169,7 +169,7 @@ export default function Landing() {
             transition={{ duration: 0.6, delay: 0.15 }}
           >
             <TerminalWindow
-              title="copyforge — gerar --template meta-ads"
+              title={t("landing.termTitle")}
               bodyClassName="min-h-[380px] bg-[linear-gradient(to_bottom,transparent,rgba(60,122,77,0.03))] p-5 font-mono text-[12.5px] leading-6"
             >
               <pre className="whitespace-pre-wrap break-words">
