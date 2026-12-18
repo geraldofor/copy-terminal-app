@@ -61,7 +61,7 @@ type ManualOrder = {
   amount: number;
   currency: string;
   reference: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "awaiting_verification" | "confirmed" | "cancelled";
 };
 
 export default function Plans() {
@@ -92,11 +92,14 @@ export default function Plans() {
   const myOrders = useQuery(api.manualPayments.getMyOrders);
   const createManualOrder = useMutation(api.manualPayments.createManualOrder);
   const cancelMyOrder = useMutation(api.manualPayments.cancelMyOrder);
-  // Manual (Mercado Pago etc.) is considered configured when the admin has
-  // set instructions or a payment link.
+  const markOrderPaid = useMutation(api.manualPayments.markOrderPaid);
+  // Manual PayPal is considered configured when the admin has set the
+  // PayPal email (legacy instructions/payment link still count).
   const manualConfigured =
     manualInfo !== undefined &&
-    (!!manualInfo.instructions || !!manualInfo.paymentUrl);
+    (!!manualInfo.paypalEmail ||
+      !!manualInfo.instructions ||
+      !!manualInfo.paymentUrl);
 
   const paymentMethodLabels: string[] = [
     ...(manualConfigured ? [t("plan.paymentManual")] : []),
@@ -110,7 +113,8 @@ export default function Plans() {
   const [subscribing, setSubscribing] = useState<string | null>(null);
   const [activeOrder, setActiveOrder] = useState<ManualOrder | null>(null);
   const [manualBusy, setManualBusy] = useState<string | null>(null);
-  const [copiedRef, setCopiedRef] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [markingPaid, setMarkingPaid] = useState(false);
 
   // Live order: keep the dialog in sync with the backend (admin confirmation
   // flips the status in real time through the reactive getMyOrders query).
@@ -226,13 +230,29 @@ export default function Plans() {
     }
   };
 
-  const copyReference = async (reference: string) => {
+  const copyField = async (field: string, value: string) => {
     try {
-      await navigator.clipboard.writeText(reference);
-      setCopiedRef(true);
-      setTimeout(() => setCopiedRef(false), 1500);
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 1500);
     } catch {
       toast.error(t("common.copyError"));
+    }
+  };
+
+  const handleMarkPaid = async (order: ManualOrder) => {
+    setMarkingPaid(true);
+    try {
+      await markOrderPaid({ orderId: order._id as never });
+      toast.success(t("manual.iHavePaidOk"));
+    } catch (error) {
+      toast.error(
+        error instanceof ConvexError
+          ? error.message
+          : t("manual.iHavePaidErr"),
+      );
+    } finally {
+      setMarkingPaid(false);
     }
   };
 
@@ -254,7 +274,9 @@ export default function Plans() {
         ? "border-term-green/40 bg-term-soft text-term-green-deep"
         : order.status === "cancelled"
           ? "border-border text-muted-foreground"
-          : "border-term-amber/40 bg-term-amber/10 text-term-amber";
+          : order.status === "awaiting_verification"
+            ? "border-term-amber bg-term-amber/25 text-term-amber"
+            : "border-term-amber/40 bg-term-amber/10 text-term-amber";
     const Icon =
       order.status === "confirmed"
         ? Check
@@ -266,7 +288,9 @@ export default function Plans() {
         ? t("manual.confirmed", { credits: order.credits })
         : order.status === "cancelled"
           ? t("manual.cancelled")
-          : t("manual.pending");
+          : order.status === "awaiting_verification"
+            ? t("manual.awaitingVerification")
+            : t("manual.pending");
     return (
       <span
         className={cn(
@@ -735,32 +759,100 @@ export default function Plans() {
           </DialogHeader>
 
           <div className="space-y-4">
-            {/* Reference code */}
-            <div className="rounded-md border border-dashed p-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                {t("manual.referenceLabel")}
-              </p>
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
-                  {liveOrder?.reference}
-                </code>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="font-mono text-[11px]"
-                  onClick={() => copyReference(liveOrder?.reference ?? "")}
-                >
-                  {copiedRef ? (
-                    <Check className="size-3.5" />
-                  ) : (
-                    <Copy className="size-3.5" />
+            {/* PayPal email / amount / reference, each copyable */}
+            {liveOrder?.status !== "confirmed" &&
+              liveOrder?.status !== "cancelled" && (
+                <div className="space-y-3 rounded-md border border-dashed p-3">
+                  {manualInfo?.paypalEmail && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                        {t("manual.paypalEmailLabel")}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <code className="min-w-0 break-all font-mono text-sm font-bold text-term-green-deep">
+                          {manualInfo.paypalEmail}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 font-mono text-[11px]"
+                          onClick={() =>
+                            copyField("email", manualInfo.paypalEmail)
+                          }
+                        >
+                          {copiedField === "email" ? (
+                            <Check className="size-3.5" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
+                          {copiedField === "email"
+                            ? t("manual.copied")
+                            : t("manual.copy")}
+                        </Button>
+                      </div>
+                    </div>
                   )}
-                  {copiedRef ? t("manual.copiedRef") : t("manual.copyRef")}
-                </Button>
-              </div>
-            </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {t("manual.amountLabel")}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
+                        {liveOrder ? formatOrderPrice(liveOrder) : "…"}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 font-mono text-[11px]"
+                        onClick={() =>
+                          copyField(
+                            "amount",
+                            liveOrder ? liveOrder.amount.toFixed(2) : "",
+                          )
+                        }
+                      >
+                        {copiedField === "amount" ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedField === "amount"
+                          ? t("manual.copied")
+                          : t("manual.copy")}
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {t("manual.referenceLabel")}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
+                        {liveOrder?.reference}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 font-mono text-[11px]"
+                        onClick={() =>
+                          copyField("reference", liveOrder?.reference ?? "")
+                        }
+                      >
+                        {copiedField === "reference" ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedField === "reference"
+                          ? t("manual.copiedRef")
+                          : t("manual.copyRef")}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
-            {/* Pay now (payment link, e.g. Mercado Pago) */}
+            {/* Legacy payment link, when configured */}
             {liveOrder?.status === "pending" && manualInfo?.paymentUrl && (
               <Button
                 size="lg"
@@ -780,11 +872,42 @@ export default function Plans() {
                 {t("manual.instructionsLabel")}
               </p>
               <p className="mt-1.5 whitespace-pre-wrap rounded-md border bg-card px-3 py-2.5 font-mono text-xs leading-5 text-foreground/90">
-                {manualInfo?.instructions
-                  ? manualInfo.instructions
-                  : t("manual.instructionsEmpty")}
+                {manualInfo?.paypalEmail && liveOrder
+                  ? t("manual.paypalInstructions", {
+                      amount: formatUSD(liveOrder.amount),
+                      email: manualInfo.paypalEmail,
+                      ref: liveOrder.reference,
+                    }) +
+                    (manualInfo.instructions
+                      ? `\n\n${manualInfo.instructions}`
+                      : "")
+                  : manualInfo?.instructions
+                    ? manualInfo.instructions
+                    : t("manual.instructionsEmpty")}
               </p>
             </div>
+
+            {/* "I have paid" → awaiting verification */}
+            {liveOrder?.status === "pending" && (
+              <Button
+                size="lg"
+                className="w-full font-mono text-sm"
+                disabled={markingPaid}
+                onClick={() => handleMarkPaid(liveOrder)}
+              >
+                {markingPaid ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Check className="size-4" />
+                )}
+                {t("manual.iHavePaid")}
+              </Button>
+            )}
+            {liveOrder?.status === "awaiting_verification" && (
+              <p className="font-mono text-[11px] leading-4 text-term-amber">
+                {t("manual.awaitingNote")}
+              </p>
+            )}
 
             {/* Live status */}
             <div className="flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2.5">

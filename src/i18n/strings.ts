@@ -121,7 +121,7 @@ benefícios, prova social e CTA.
   "landing.faq5q": "Preciso de cartão de crédito para começar?",
   "landing.faq5a": "Não. Você começa com 25 créditos grátis e só paga se quiser comprar mais créditos ou assinar um plano.",
   "landing.faq6q": "Quais formas de pagamento vocês aceitam?",
-  "landing.faq6a": "Depende do que estiver ativo na página de planos: pagamento manual via Pix/Mercado Pago e, quando disponível, PayPal. As opções aceitas aparecem em /plans antes de você comprar — e o plano grátis não pede cartão.",
+  "landing.faq6a": "Depende do que estiver ativo na página de planos: pagamento manual via PayPal (você envia para o nosso e-mail e confirmamos) e, quando disponível, PayPal automático. As opções aceitas aparecem em /plans antes de você comprar — e o plano grátis não pede cartão.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -321,7 +321,7 @@ benefícios, prova social e CTA.
   "plan.demo": "+10 créditos (demo)",
   "plan.back": "← voltar ao painel",
   "plan.paymentMethods": "// formas de pagamento aceitas: {methods}",
-  "plan.paymentManual": "Pix / Mercado Pago (manual)",
+  "plan.paymentManual": "PayPal (manual)",
   "plan.paymentPaypal": "PayPal",
   "plan.signInToBuy": "entrar para comprar",
   "plan.sectionSubs": "// planos de assinatura",
@@ -358,7 +358,7 @@ benefícios, prova social e CTA.
   "manual.instructionsLabel": "// como pagar",
   "manual.instructionsEmpty":
     "As instruções de pagamento ainda não foram configuradas. Faça a transferência do valor acima e envie o código do pedido para confirmarmos — os créditos entram assim que o pagamento for confirmado.",
-  "manual.pending": "aguardando pagamento/confirmação",
+  "manual.pending": "aguardando pagamento",
   "manual.confirmed": "pagamento confirmado — +{credits} créditos",
   "manual.cancelled": "cancelado",
   "manual.note":
@@ -392,10 +392,24 @@ benefícios, prova social e CTA.
   "manual.noOrders": "nenhum pedido encontrado",
   "manual.configTitle": "// instruções de pagamento",
   "manual.configDesc":
-    "Exibidas para o cliente na tela de pagamento manual — link de pagamento (Mercado Pago etc.) + chave PIX, PayPal.me, dados bancários.",
+    "O cliente paga manualmente via PayPal para o e-mail abaixo, com o código do pedido na nota, e toca em \"já paguei\". Você confere no PayPal e confirma aqui para liberar os créditos. As instruções extras são opcionais.",
   "manual.paymentUrlLabel": "link de pagamento (abre o botão \"Pagar agora\")",
   "manual.configSave": "salvar instruções",
   "manual.configSaved": "Instruções salvas",
+  "manual.awaitingVerification": "aguardando verificação",
+  "manual.paypalEmailLabel": "e-mail do PayPal — envie o pagamento para",
+  "manual.amountLabel": "valor — em dólar (USD)",
+  "manual.copy": "copiar",
+  "manual.copied": "copiado!",
+  "manual.paypalInstructions":
+    "Envie US$ {amount} via PayPal para {email}. Escolha \"Goods and Services\" (não \"Friends and Family\") e coloque o código {ref} na nota do pagamento. Depois volte aqui e toque em \"já paguei\".",
+  "manual.iHavePaid": "já paguei",
+  "manual.iHavePaidOk": "Recebido! Vamos verificar o pagamento e liberar seus créditos.",
+  "manual.iHavePaidErr": "Não foi possível marcar como pago. Tente novamente.",
+  "manual.awaitingNote":
+    "// pagamento marcado como feito — estamos verificando; os créditos entram assim que confirmarmos",
+  "manual.paypalEmailConfigLabel": "e-mail do PayPal (recebe os pagamentos manuais)",
+  "manual.extraInstructionsLabel": "instruções extras (opcional)",
   "manual.err": "Ação não autorizada",
 } as const;
 
@@ -509,7 +523,7 @@ social proof, and CTA.
   "landing.faq5q": "Do I need a credit card to start?",
   "landing.faq5a": "No. You start with 25 free credits and only pay if you want more credits or a subscription.",
   "landing.faq6q": "Which payment methods do you accept?",
-  "landing.faq6a": "It depends on what is active on the plans page: manual payment via Pix/Mercado Pago and, when available, PayPal. The accepted options are shown on /plans before you buy — and the free plan asks for no card.",
+  "landing.faq6a": "It depends on what is active on the plans page: manual payment via PayPal (you send it to our email and we confirm) and, when available, automatic PayPal. The accepted options are shown on /plans before you buy — and the free plan asks for no card.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -708,7 +722,7 @@ social proof, and CTA.
   "plan.demo": "+10 credits (demo)",
   "plan.back": "← back to dashboard",
   "plan.paymentMethods": "// accepted payment methods: {methods}",
-  "plan.paymentManual": "Pix / Mercado Pago (manual)",
+  "plan.paymentManual": "PayPal (manual)",
   "plan.paymentPaypal": "PayPal",
   "plan.signInToBuy": "sign in to buy",
   "plan.sectionSubs": "// subscription plans",
@@ -745,7 +759,7 @@ social proof, and CTA.
   "manual.instructionsLabel": "// how to pay",
   "manual.instructionsEmpty":
     "Payment instructions are not configured yet. Transfer the amount above and send us the order code to confirm — credits are released as soon as the payment is confirmed.",
-  "manual.pending": "awaiting payment/confirmation",
+  "manual.pending": "awaiting payment",
   "manual.confirmed": "payment confirmed — +{credits} credits",
   "manual.cancelled": "cancelled",
   "manual.note":
@@ -779,10 +793,24 @@ social proof, and CTA.
   "manual.noOrders": "no orders found",
   "manual.configTitle": "// payment instructions",
   "manual.configDesc":
-    "Shown to the customer on the manual payment screen — payment link (Mercado Pago etc.) + PIX key, PayPal.me, bank details.",
+    "The customer pays manually via PayPal to the email below, with the order code in the note, then taps \"I have paid\". You check PayPal and confirm here to release the credits. Extra instructions are optional.",
   "manual.paymentUrlLabel": "payment link (powers the \"Pay now\" button)",
   "manual.configSave": "save instructions",
   "manual.configSaved": "Instructions saved",
+  "manual.awaitingVerification": "awaiting verification",
+  "manual.paypalEmailLabel": "PayPal email — send the payment to",
+  "manual.amountLabel": "amount — in US dollars (USD)",
+  "manual.copy": "copy",
+  "manual.copied": "copied!",
+  "manual.paypalInstructions":
+    "Send US$ {amount} via PayPal to {email}. Choose \"Goods and Services\" (not \"Friends and Family\") and add the code {ref} in the payment note. Then come back here and tap \"I have paid\".",
+  "manual.iHavePaid": "I have paid",
+  "manual.iHavePaidOk": "Got it! We will verify the payment and release your credits.",
+  "manual.iHavePaidErr": "Could not mark as paid. Try again.",
+  "manual.awaitingNote":
+    "// payment marked as sent — we are verifying it; credits land as soon as we confirm",
+  "manual.paypalEmailConfigLabel": "PayPal email (receives manual payments)",
+  "manual.extraInstructionsLabel": "extra instructions (optional)",
   "manual.err": "Action not authorized",
 };
 
@@ -894,7 +922,7 @@ beneficios, prueba social y CTA.
   "landing.faq5q": "¿Necesito tarjeta de crédito para empezar?",
   "landing.faq5a": "No. Empiezas con 25 créditos gratis y solo pagas si quieres más créditos o una suscripción.",
   "landing.faq6q": "¿Qué formas de pago aceptan?",
-  "landing.faq6a": "Depende de lo que esté activo en la página de planes: pago manual vía Pix/Mercado Pago y, cuando esté disponible, PayPal. Las opciones aceptadas aparecen en /plans antes de comprar — y el plan gratis no pide tarjeta.",
+  "landing.faq6a": "Depende de lo que esté activo en la página de planes: pago manual vía PayPal (lo envías a nuestro correo y lo confirmamos) y, cuando esté disponible, PayPal automático. Las opciones aceptadas aparecen en /plans antes de comprar — y el plan gratis no pide tarjeta.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -1093,7 +1121,7 @@ beneficios, prueba social y CTA.
   "plan.demo": "+10 créditos (demo)",
   "plan.back": "← volver al panel",
   "plan.paymentMethods": "// formas de pago aceptadas: {methods}",
-  "plan.paymentManual": "Pix / Mercado Pago (manual)",
+  "plan.paymentManual": "PayPal (manual)",
   "plan.paymentPaypal": "PayPal",
   "plan.signInToBuy": "iniciar sesión para comprar",
   "plan.sectionSubs": "// planes de suscripción",
@@ -1130,7 +1158,7 @@ beneficios, prueba social y CTA.
   "manual.instructionsLabel": "// cómo pagar",
   "manual.instructionsEmpty":
     "Las instrucciones de pago aún no están configuradas. Transfiere el importe de arriba y envíanos el código del pedido para confirmar — los créditos se liberan en cuanto se confirme el pago.",
-  "manual.pending": "esperando pago/confirmación",
+  "manual.pending": "esperando pago",
   "manual.confirmed": "pago confirmado — +{credits} créditos",
   "manual.cancelled": "cancelado",
   "manual.note":
@@ -1164,10 +1192,24 @@ beneficios, prueba social y CTA.
   "manual.noOrders": "no se encontraron pedidos",
   "manual.configTitle": "// instrucciones de pago",
   "manual.configDesc":
-    "Se muestran al cliente en la pantalla de pago manual — enlace de pago (Mercado Pago, etc.) + clave PIX, PayPal.me, datos bancarios.",
+    "El cliente paga manualmente vía PayPal al correo de abajo, con el código del pedido en la nota, y toca \"ya pagué\". Tú revisas PayPal y confirmas aquí para liberar los créditos. Las instrucciones extra son opcionales.",
   "manual.paymentUrlLabel": "enlace de pago (activa el botón \"Pagar ahora\")",
   "manual.configSave": "guardar instrucciones",
   "manual.configSaved": "Instrucciones guardadas",
+  "manual.awaitingVerification": "esperando verificación",
+  "manual.paypalEmailLabel": "correo de PayPal — envía el pago a",
+  "manual.amountLabel": "importe — en dólares (USD)",
+  "manual.copy": "copiar",
+  "manual.copied": "¡copiado!",
+  "manual.paypalInstructions":
+    "Envía US$ {amount} vía PayPal a {email}. Elige \"Goods and Services\" (no \"Friends and Family\") y pon el código {ref} en la nota del pago. Luego vuelve aquí y toca \"ya pagué\".",
+  "manual.iHavePaid": "ya pagué",
+  "manual.iHavePaidOk": "¡Recibido! Verificaremos el pago y liberaremos tus créditos.",
+  "manual.iHavePaidErr": "No se pudo marcar como pagado. Inténtalo de nuevo.",
+  "manual.awaitingNote":
+    "// pago marcado como enviado — lo estamos verificando; los créditos llegan en cuanto lo confirmemos",
+  "manual.paypalEmailConfigLabel": "correo de PayPal (recibe los pagos manuales)",
+  "manual.extraInstructionsLabel": "instrucciones extra (opcional)",
   "manual.err": "Acción no autorizada",
 };
 

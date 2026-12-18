@@ -71,10 +71,12 @@ const schema = defineSchema(
       currency: v.string(), // "BRL" | "USD"
       reference: v.string(), // human reference code, e.g. CF-AB12CD
       status: v.union(
-        v.literal("pending"),
+        v.literal("pending"), // created, customer has not paid yet
+        v.literal("awaiting_verification"), // customer tapped "I have paid"
         v.literal("confirmed"),
         v.literal("cancelled"),
       ),
+      paidMarkedAt: v.optional(v.number()), // when customer marked as paid
       confirmedAt: v.optional(v.number()),
       confirmedBy: v.optional(v.id("users")),
       cancelledAt: v.optional(v.number()),

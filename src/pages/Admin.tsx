@@ -84,7 +84,7 @@ type ManualOrder = {
   amount: number;
   currency: string;
   reference: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "awaiting_verification" | "confirmed" | "cancelled";
   userEmail: string | null;
 };
 
@@ -141,6 +141,7 @@ export default function Admin() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [instructions, setInstructions] = useState("");
   const [paymentUrl, setPaymentUrl] = useState("");
+  const [paypalEmail, setPaypalEmail] = useState("");
   const [syncedInstructions, setSyncedInstructions] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ManualOrder | null>(null);
@@ -152,6 +153,7 @@ export default function Admin() {
       setSyncedInstructions(true);
       setInstructions(manualInfo.instructions);
       setPaymentUrl(manualInfo.paymentUrl ?? "");
+      setPaypalEmail(manualInfo.paypalEmail ?? "");
     }
   }, [manualInfo, syncedInstructions]);
 
@@ -166,7 +168,9 @@ export default function Admin() {
         ? "border-term-green/40 bg-term-soft text-term-green-deep"
         : status === "cancelled"
           ? "border-border text-muted-foreground"
-          : "border-term-amber/40 bg-term-amber/10 text-term-amber";
+          : status === "awaiting_verification"
+            ? "border-term-amber bg-term-amber/25 text-term-amber"
+            : "border-term-amber/40 bg-term-amber/10 text-term-amber";
     return (
       <span
         className={cn(
@@ -178,7 +182,9 @@ export default function Admin() {
           ? t("manual.confirmed", { credits: "" })
           : status === "cancelled"
             ? t("manual.cancelled")
-            : t("manual.pending")}
+            : status === "awaiting_verification"
+              ? t("manual.awaitingVerification")
+              : t("manual.pending")}
       </span>
     );
   };
@@ -208,7 +214,7 @@ export default function Admin() {
   const handleSaveConfig = async () => {
     setSavingConfig(true);
     try {
-      await saveManualPaymentInfo({ instructions, paymentUrl });
+      await saveManualPaymentInfo({ instructions, paymentUrl, paypalEmail });
       toast.success(t("manual.configSaved"));
     } catch (error) {
       toast.error(error instanceof ConvexError ? error.message : t("manual.err"));
@@ -305,7 +311,9 @@ export default function Admin() {
           ? t("manual.confirmed", { credits: "" })
           : ev.status === "cancelled"
             ? t("manual.cancelled")
-            : t("manual.pending");
+            : ev.status === "awaiting_verification"
+              ? t("manual.awaitingVerification")
+              : t("manual.pending");
       return `${ev.reference ?? ""} · ${ev.itemName ?? ""} · ${status}`;
     }
     return `${t("admin.evtCopy")} · ${ev.template ?? ""} · ${ev.title ?? ""}`;
@@ -504,7 +512,8 @@ export default function Admin() {
                       </p>
                       <div>{orderStatusPill(order.status)}</div>
                       <div className="flex flex-wrap items-center justify-start gap-1.5 sm:justify-end">
-                        {order.status === "pending" && (
+                        {(order.status === "pending" ||
+                          order.status === "awaiting_verification") && (
                           <>
                             <Button
                               size="sm"
@@ -587,13 +596,29 @@ export default function Admin() {
               <p className="mt-1 font-mono text-[11px] leading-4 text-muted-foreground">
                 {t("manual.configDesc")}
               </p>
-              <Textarea
-                value={instructions}
-                onChange={(e) => setInstructions(e.target.value)}
-                rows={4}
-                className="mt-3 font-mono text-xs leading-5"
-                placeholder={"PIX: ...\nMercado Pago: ...\nPayPal.me: ...\nBanco: ..."}
-              />
+              <label className="mt-3 block">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {t("manual.paypalEmailConfigLabel")}
+                </span>
+                <Input
+                  type="email"
+                  value={paypalEmail}
+                  onChange={(e) => setPaypalEmail(e.target.value)}
+                  className="mt-1.5 font-mono text-xs"
+                  placeholder="voce@exemplo.com"
+                />
+              </label>
+              <label className="mt-3 block">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                  {t("manual.extraInstructionsLabel")}
+                </span>
+                <Textarea
+                  value={instructions}
+                  onChange={(e) => setInstructions(e.target.value)}
+                  rows={4}
+                  className="mt-1.5 font-mono text-xs leading-5"
+                />
+              </label>
               <label className="mt-3 block">
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                   {t("manual.paymentUrlLabel")}
@@ -602,7 +627,7 @@ export default function Admin() {
                   value={paymentUrl}
                   onChange={(e) => setPaymentUrl(e.target.value)}
                   className="mt-1.5 font-mono text-xs"
-                  placeholder="https://link.mercadopago.com.br/..."
+                  placeholder="https://..."
                 />
               </label>
               <div className="mt-3 flex justify-end">
