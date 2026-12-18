@@ -9,6 +9,7 @@ import {
   type SubscriptionPlan,
 } from "@/convex/packs";
 import { useI18n } from "@/i18n";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,11 +61,15 @@ type ManualOrder = {
   amount: number;
   currency: string;
   reference: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "awaiting_verification" | "confirmed" | "cancelled";
 };
 
 export default function Plans() {
   const { t, locale, dateLocale } = useI18n();
+  // /plans is public: signed-out visitors see plans, prices and payment
+  // methods; buying requires sign-in and returns here afterwards.
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const signedOut = !authLoading && !isAuthenticated;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -87,18 +92,29 @@ export default function Plans() {
   const myOrders = useQuery(api.manualPayments.getMyOrders);
   const createManualOrder = useMutation(api.manualPayments.createManualOrder);
   const cancelMyOrder = useMutation(api.manualPayments.cancelMyOrder);
-  // Manual (Mercado Pago etc.) is considered configured when the admin has
-  // set instructions or a payment link.
+  const markOrderPaid = useMutation(api.manualPayments.markOrderPaid);
+  // Manual PayPal is considered configured when the admin has set the
+  // PayPal email (legacy instructions/payment link still count).
   const manualConfigured =
     manualInfo !== undefined &&
-    (!!manualInfo.instructions || !!manualInfo.paymentUrl);
+    (!!manualInfo.paypalEmail ||
+      !!manualInfo.instructions ||
+      !!manualInfo.paymentUrl);
+
+  const paymentMethodLabels: string[] = [
+    ...(manualConfigured ? [t("plan.paymentManual")] : []),
+    ...(paypalEnabled ? [t("plan.paymentPaypal")] : []),
+  ];
+
+  const goSignInToBuy = () => navigate("/auth?returnTo=/plans");
 
   const [billing, setBilling] = useState<BillingCycle>("monthly");
   const [busyTopUp, setBusyTopUp] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState<string | null>(null);
   const [activeOrder, setActiveOrder] = useState<ManualOrder | null>(null);
   const [manualBusy, setManualBusy] = useState<string | null>(null);
-  const [copiedRef, setCopiedRef] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [markingPaid, setMarkingPaid] = useState(false);
 
   // Live order: keep the dialog in sync with the backend (admin confirmation
   // flips the status in real time through the reactive getMyOrders query).
@@ -125,7 +141,7 @@ export default function Plans() {
       setSearchParams({}, { replace: true });
       return;
     }
-    if (subscriptionId) {
+    if (subscriptionId && !authLoading && isAuthenticated) {
       setSearchParams({}, { replace: true });
       activatePayPalSubscription({ paypalSubscriptionId: subscriptionId })
         .then((result) => {
@@ -142,7 +158,7 @@ export default function Plans() {
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, isAuthenticated]);
 
   const handleApproveTopUp = async (packId: string, orderId: string) => {
     setBusyTopUp(packId);
@@ -160,6 +176,7 @@ export default function Plans() {
   };
 
   const handleSubscribe = async (plan: SubscriptionPlan) => {
+    if (!isAuthenticated) return goSignInToBuy();
     // Open the popup synchronously so the browser doesn't block it.
     const win = window.open("about:blank", "_blank");
     setSubscribing(plan.id);
@@ -183,6 +200,7 @@ export default function Plans() {
   };
 
   const handleDemo = async () => {
+    if (!isAuthenticated) return goSignInToBuy();
     try {
       await addCredits({ amount: 10 });
       toast.success(t("dash.rechargeOk"));
@@ -198,6 +216,7 @@ export default function Plans() {
     itemId: string,
     currency: "BRL" | "USD",
   ) => {
+    if (!isAuthenticated) return goSignInToBuy();
     setManualBusy(itemId);
     try {
       const { order } = await createManualOrder({ itemType, itemId, currency });
@@ -211,13 +230,29 @@ export default function Plans() {
     }
   };
 
-  const copyReference = async (reference: string) => {
+  const copyField = async (field: string, value: string) => {
     try {
-      await navigator.clipboard.writeText(reference);
-      setCopiedRef(true);
-      setTimeout(() => setCopiedRef(false), 1500);
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 1500);
     } catch {
       toast.error(t("common.copyError"));
+    }
+  };
+
+  const handleMarkPaid = async (order: ManualOrder) => {
+    setMarkingPaid(true);
+    try {
+      await markOrderPaid({ orderId: order._id as never });
+      toast.success(t("manual.iHavePaidOk"));
+    } catch (error) {
+      toast.error(
+        error instanceof ConvexError
+          ? error.message
+          : t("manual.iHavePaidErr"),
+      );
+    } finally {
+      setMarkingPaid(false);
     }
   };
 
@@ -239,7 +274,9 @@ export default function Plans() {
         ? "border-term-green/40 bg-term-soft text-term-green-deep"
         : order.status === "cancelled"
           ? "border-border text-muted-foreground"
-          : "border-term-amber/40 bg-term-amber/10 text-term-amber";
+          : order.status === "awaiting_verification"
+            ? "border-term-amber bg-term-amber/25 text-term-amber"
+            : "border-term-amber/40 bg-term-amber/10 text-term-amber";
     const Icon =
       order.status === "confirmed"
         ? Check
@@ -251,7 +288,9 @@ export default function Plans() {
         ? t("manual.confirmed", { credits: order.credits })
         : order.status === "cancelled"
           ? t("manual.cancelled")
-          : t("manual.pending");
+          : order.status === "awaiting_verification"
+            ? t("manual.awaitingVerification")
+            : t("manual.pending");
     return (
       <span
         className={cn(
@@ -284,7 +323,7 @@ export default function Plans() {
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="text-term-green">//</span> {t("plan.sectionSubs")}
+            {t("plan.sectionSubs")}
           </p>
           <p className="mt-1 font-mono text-[11px] leading-4 text-muted-foreground">
             {t("plan.sectionSubsDesc")}
@@ -391,6 +430,14 @@ export default function Plans() {
                 >
                   {t("landing.planGet")}
                 </Button>
+              ) : signedOut ? (
+                <Button
+                  size="sm"
+                  className="mt-4 w-full font-mono text-[11px]"
+                  onClick={goSignInToBuy}
+                >
+                  {t("plan.signInToBuy")}
+                </Button>
               ) : subscribing === plan.id ? (
                 <div className="mt-4 flex h-8 items-center justify-center gap-2 rounded-md border font-mono text-[11px] text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
@@ -421,7 +468,7 @@ export default function Plans() {
                   {t("manual.subscribeShort")}
                 </Button>
               )}
-              {!free && paypalEnabled && (
+              {!free && !signedOut && paypalEnabled && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -448,7 +495,7 @@ export default function Plans() {
     <>
       <div className="mt-10">
         <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-          <span className="text-term-green">//</span> {t("plan.sectionTopups")}
+          {t("plan.sectionTopups")}
         </p>
         <p className="mt-1 font-mono text-[11px] text-muted-foreground">
           {t("plan.sectionTopupsDesc")}
@@ -496,7 +543,15 @@ export default function Plans() {
               </div>
 
               <div className="mt-5 flex-1 space-y-2">
-                {busyTopUp === pack.id ? (
+                {signedOut ? (
+                  <Button
+                    size="sm"
+                    className="w-full font-mono text-[11px]"
+                    onClick={goSignInToBuy}
+                  >
+                    {t("plan.signInToBuy")}
+                  </Button>
+                ) : busyTopUp === pack.id ? (
                   <div className="flex h-10 items-center justify-center gap-2 rounded-md border font-mono text-xs text-muted-foreground">
                     <Loader2 className="size-4 animate-spin" />
                     {t("plan.buying")}
@@ -518,6 +573,7 @@ export default function Plans() {
                     }}
                   />
                 ) : null}
+                {!signedOut && (
                 <Button
                   size="sm"
                   variant={paypalEnabled ? "outline" : "default"}
@@ -532,6 +588,7 @@ export default function Plans() {
                   )}
                   {t("manual.buy")}
                 </Button>
+                )}
               </div>
             </div>
           );
@@ -554,20 +611,35 @@ export default function Plans() {
               {t("plan.subtitle")}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full border border-term-green/30 bg-term-soft px-2.5 py-1 font-mono text-[11px] text-term-green-deep">
-              <span className="size-1.5 rounded-full bg-current" />
-              {t("plan.current", { n: credits ?? "…" })}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="size-3.5" />
-              {t("plan.back")}
+          {isAuthenticated ? (
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 rounded-full border border-term-green/30 bg-term-soft px-2.5 py-1 font-mono text-[11px] text-term-green-deep">
+                <span className="size-1.5 rounded-full bg-current" />
+                {t("plan.current", { n: credits ?? "…" })}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
+                <ArrowLeft className="size-3.5" />
+                {t("plan.back")}
+              </Button>
+            </div>
+          ) : signedOut ? (
+            <Button variant="outline" size="sm" className="font-mono" onClick={goSignInToBuy}>
+              {t("nav.signin")}
             </Button>
-          </div>
+          ) : null}
         </header>
 
-        {/* Not-configured warning (only when no payment method works at all) */}
-        {manualInfo !== undefined && !paypalEnabled && !manualConfigured && (
+        {/* Accepted payment methods, based on the real configuration */}
+        {paymentMethodLabels.length > 0 && (
+          <p className="mt-6 rounded-md border bg-card px-4 py-3 font-mono text-xs text-muted-foreground">
+            {t("plan.paymentMethods", {
+              methods: paymentMethodLabels.join(" · "),
+            })}
+          </p>
+        )}
+
+        {/* Not-configured warning (signed-in only: it contains setup steps) */}
+        {isAuthenticated && manualInfo !== undefined && !paypalEnabled && !manualConfigured && (
           <div className="mt-8 rounded-md border border-term-amber/40 bg-term-amber/10 p-4">
             <p className="flex items-center gap-2 font-mono text-sm font-semibold text-term-amber">
               <Zap className="size-4" />
@@ -604,21 +676,24 @@ export default function Plans() {
             <ShieldCheck className="size-4 shrink-0 text-term-green" />
             {t("plan.secure")}
           </p>
-          <div className="flex items-center gap-3">
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {t("plan.demoHint")}
-            </p>
-            <Button size="sm" variant="outline" className="font-mono text-[11px]" onClick={handleDemo}>
-              <Plus className="size-3.5" />
-              {t("plan.demo")}
-            </Button>
-          </div>
+          {isAuthenticated && (
+            <div className="flex items-center gap-3">
+              <p className="font-mono text-[11px] text-muted-foreground">
+                {t("plan.demoHint")}
+              </p>
+              <Button size="sm" variant="outline" className="font-mono text-[11px]" onClick={handleDemo}>
+                <Plus className="size-3.5" />
+                {t("plan.demo")}
+              </Button>
+            </div>
+          )}
         </div>
 
-        {/* My manual payment orders */}
+        {/* My manual payment orders (signed-in only) */}
+        {isAuthenticated && (
         <div className="mt-10">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="text-term-green">//</span> {t("manual.myOrders")}
+            {t("manual.myOrders")}
             <span className="ml-2 text-term-dim">({myOrders?.length ?? 0})</span>
           </p>
           {!myOrders || myOrders.length === 0 ? (
@@ -661,6 +736,7 @@ export default function Plans() {
             </ul>
           )}
         </div>
+        )}
       </div>
 
       {/* Manual payment dialog */}
@@ -683,32 +759,104 @@ export default function Plans() {
           </DialogHeader>
 
           <div className="space-y-4">
-            {/* Reference code */}
-            <div className="rounded-md border border-dashed p-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                {t("manual.referenceLabel")}
-              </p>
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
-                  {liveOrder?.reference}
-                </code>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="font-mono text-[11px]"
-                  onClick={() => copyReference(liveOrder?.reference ?? "")}
-                >
-                  {copiedRef ? (
-                    <Check className="size-3.5" />
-                  ) : (
-                    <Copy className="size-3.5" />
+            {/* PayPal email / amount / reference, each copyable */}
+            {liveOrder?.status !== "confirmed" &&
+              liveOrder?.status !== "cancelled" && (
+                <div className="space-y-3 rounded-md border border-dashed p-3">
+                  {manualInfo?.paypalEmail && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                        {t("manual.paypalEmailLabel")}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <code className="min-w-0 break-all font-mono text-sm font-bold text-term-green-deep">
+                          {manualInfo.paypalEmail}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 font-mono text-[11px]"
+                          onClick={() =>
+                            copyField("email", manualInfo.paypalEmail)
+                          }
+                        >
+                          {copiedField === "email" ? (
+                            <Check className="size-3.5" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
+                          {copiedField === "email"
+                            ? t("manual.copied")
+                            : t("manual.copy")}
+                        </Button>
+                      </div>
+                    </div>
                   )}
-                  {copiedRef ? t("manual.copiedRef") : t("manual.copyRef")}
-                </Button>
-              </div>
-            </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {t(
+                        liveOrder?.currency === "BRL"
+                          ? "manual.amountLabelBRL"
+                          : "manual.amountLabel",
+                      )}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
+                        {liveOrder ? formatOrderPrice(liveOrder) : "…"}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 font-mono text-[11px]"
+                        onClick={() =>
+                          copyField(
+                            "amount",
+                            liveOrder ? liveOrder.amount.toFixed(2) : "",
+                          )
+                        }
+                      >
+                        {copiedField === "amount" ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedField === "amount"
+                          ? t("manual.copied")
+                          : t("manual.copy")}
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      {t("manual.referenceLabel")}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <code className="font-mono text-lg font-bold tracking-wider text-term-green-deep">
+                        {liveOrder?.reference}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 font-mono text-[11px]"
+                        onClick={() =>
+                          copyField("reference", liveOrder?.reference ?? "")
+                        }
+                      >
+                        {copiedField === "reference" ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                        {copiedField === "reference"
+                          ? t("manual.copiedRef")
+                          : t("manual.copyRef")}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
-            {/* Pay now (payment link, e.g. Mercado Pago) */}
+            {/* Legacy payment link, when configured */}
             {liveOrder?.status === "pending" && manualInfo?.paymentUrl && (
               <Button
                 size="lg"
@@ -728,11 +876,50 @@ export default function Plans() {
                 {t("manual.instructionsLabel")}
               </p>
               <p className="mt-1.5 whitespace-pre-wrap rounded-md border bg-card px-3 py-2.5 font-mono text-xs leading-5 text-foreground/90">
-                {manualInfo?.instructions
-                  ? manualInfo.instructions
-                  : t("manual.instructionsEmpty")}
+                {manualInfo?.paypalEmail && liveOrder
+                  ? t(
+                      liveOrder.currency === "BRL"
+                        ? "manual.paypalInstructionsBRL"
+                        : "manual.paypalInstructions",
+                      {
+                        amount:
+                          liveOrder.currency === "BRL"
+                            ? formatBRL(liveOrder.amount)
+                            : formatUSD(liveOrder.amount),
+                        email: manualInfo.paypalEmail,
+                        ref: liveOrder.reference,
+                      },
+                    ) +
+                    (manualInfo.instructions
+                      ? `\n\n${manualInfo.instructions}`
+                      : "")
+                  : manualInfo?.instructions
+                    ? manualInfo.instructions
+                    : t("manual.instructionsEmpty")}
               </p>
             </div>
+
+            {/* "I have paid" → awaiting verification */}
+            {liveOrder?.status === "pending" && (
+              <Button
+                size="lg"
+                className="w-full font-mono text-sm"
+                disabled={markingPaid}
+                onClick={() => handleMarkPaid(liveOrder)}
+              >
+                {markingPaid ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Check className="size-4" />
+                )}
+                {t("manual.iHavePaid")}
+              </Button>
+            )}
+            {liveOrder?.status === "awaiting_verification" && (
+              <p className="font-mono text-[11px] leading-4 text-term-amber">
+                {t("manual.awaitingNote")}
+              </p>
+            )}
 
             {/* Live status */}
             <div className="flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2.5">

@@ -10,14 +10,18 @@ import { ROLES } from "./schema";
  * Manual payment flow (bridge while automated gateways are being approved).
  *
  * Flow: the customer picks a pack/subscription → a pending order is created
- * with a human reference code → the admin sees it in the admin panel (with a
- * sidebar badge) → after checking the payment, the admin confirms in one
- * click → credits are granted automatically and the customer's UI updates
- * in real time (Convex reactivity).
+ * with a human reference code → the order screen shows the admin's PayPal
+ * email, the USD amount and the reference (each with a copy button) → the
+ * customer pays via PayPal ("Goods and Services", reference in the note)
+ * and taps "I have paid" → the order becomes `awaiting_verification` and
+ * the admin badge highlights it → after checking PayPal, the admin
+ * confirms in one click → credits are granted automatically and the
+ * customer's UI updates in real time (Convex reactivity).
  *
- * The payment instructions shown to the customer are editable by the admin
- * (stored in the `settings` table under `manualPaymentInstructions`) and
- * fall back to the MANUAL_PAYMENT_INSTRUCTIONS env var when not configured.
+ * The PayPal email and extra instructions shown to the customer are
+ * editable by the admin (stored in the `settings` table under
+ * `manualPaymentInstructions`) and fall back to env vars when not
+ * configured. Legacy `paymentUrl` values keep working for old setups.
  */
 
 const SETTINGS_KEY = "manualPaymentInstructions";
@@ -32,7 +36,7 @@ type SerializedOrder = {
   amount: number;
   currency: string;
   reference: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "awaiting_verification" | "confirmed" | "cancelled";
 };
 
 function serialize(order: Doc<"manualOrders">): SerializedOrder {
@@ -86,7 +90,7 @@ export const getManualPaymentInfo = query({
       .withIndex("by_key", (q) => q.eq("key", SETTINGS_KEY))
       .first();
     const value = doc?.value as
-      | { instructions?: string; paymentUrl?: string }
+      | { instructions?: string; paymentUrl?: string; paypalEmail?: string }
       | undefined;
     return {
       instructions:
@@ -95,23 +99,38 @@ export const getManualPaymentInfo = query({
         "",
       paymentUrl:
         value?.paymentUrl ?? process.env.MANUAL_PAYMENT_URL ?? "",
+      paypalEmail:
+        value?.paypalEmail ?? process.env.MANUAL_PAYPAL_EMAIL ?? "",
     };
   },
 });
 
-/** Save the payment instructions + payment link shown to customers. Admin only. */
+/**
+ * Save the PayPal email + instructions shown to customers. Admin only.
+ * Omitted fields keep their previously stored value, so older clients
+ * (and legacy paymentUrl setups) are not wiped by a partial save.
+ */
 export const saveManualPaymentInfo = mutation({
   args: {
     instructions: v.string(),
     paymentUrl: v.optional(v.string()),
+    paypalEmail: v.optional(v.string()),
   },
-  handler: async (ctx, { instructions, paymentUrl }) => {
+  handler: async (ctx, { instructions, paymentUrl, paypalEmail }) => {
     await requireAdmin(ctx);
     const doc = await ctx.db
       .query("settings")
       .withIndex("by_key", (q) => q.eq("key", SETTINGS_KEY))
       .first();
-    const value = { instructions, paymentUrl: paymentUrl ?? "" };
+    const previous = (doc?.value ?? {}) as {
+      paymentUrl?: string;
+      paypalEmail?: string;
+    };
+    const value = {
+      instructions,
+      paymentUrl: paymentUrl ?? previous.paymentUrl ?? "",
+      paypalEmail: (paypalEmail ?? previous.paypalEmail ?? "").trim(),
+    };
     if (doc) {
       await ctx.db.patch(doc._id, { value });
     } else {
@@ -166,13 +185,16 @@ export const createManualOrder = mutation({
       itemName = `plan:${plan.id}`;
     }
 
-    // Avoid duplicate pending orders for the same item (idempotent).
+    // Avoid duplicate open orders for the same item (idempotent).
     const existing = await ctx.db
       .query("manualOrders")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .filter((q) =>
         q.and(
-          q.eq(q.field("status"), "pending"),
+          q.or(
+            q.eq(q.field("status"), "pending"),
+            q.eq(q.field("status"), "awaiting_verification"),
+          ),
           q.eq(q.field("itemType"), itemType),
           q.eq(q.field("itemId"), itemId),
         ),
@@ -236,11 +258,42 @@ export const cancelMyOrder = mutation({
   },
 });
 
+/**
+ * Customer marks "I have paid": pending → awaiting_verification.
+ * Only the order owner, only from pending. The admin then checks PayPal
+ * and confirms (or cancels) from the admin panel.
+ */
+export const markOrderPaid = mutation({
+  args: { orderId: v.id("manualOrders") },
+  handler: async (ctx, { orderId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      throw new ConvexError("Sessão expirada. Entre novamente para continuar.");
+    }
+    const order = await ctx.db.get(orderId);
+    if (order === null || order.userId !== userId) {
+      throw new ConvexError("Pedido não encontrado.");
+    }
+    if (order.status !== "pending") {
+      throw new ConvexError("Este pedido não está aguardando pagamento.");
+    }
+    await ctx.db.patch(orderId, {
+      status: "awaiting_verification",
+      paidMarkedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
 /* ------------------------------------------------------------------ */
 /* Admin side                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Number of pending manual orders. Null for non-admins (safe to subscribe). */
+/**
+ * Number of orders awaiting verification (customer says they paid) — the
+ * ones that need the admin to check PayPal and approve. Null for
+ * non-admins (safe to subscribe).
+ */
 export const listPendingOrders = query({
   args: {},
   handler: async (ctx) => {
@@ -250,7 +303,7 @@ export const listPendingOrders = query({
     if (user === null || user.role !== ROLES.ADMIN) return null;
     const orders = await ctx.db
       .query("manualOrders")
-      .withIndex("by_status", (q) => q.eq("status", "pending"))
+      .withIndex("by_status", (q) => q.eq("status", "awaiting_verification"))
       .collect();
     return orders.length;
   },
@@ -274,7 +327,7 @@ export const listOrders = query({
   },
 });
 
-/** Confirm a pending payment and grant the credits. Admin only. */
+/** Confirm a payment (pending or awaiting verification) and grant credits. Admin only. */
 export const confirmOrder = mutation({
   args: { orderId: v.id("manualOrders") },
   handler: async (ctx, { orderId }) => {
@@ -283,7 +336,7 @@ export const confirmOrder = mutation({
     if (order === null) {
       throw new ConvexError("Pedido não encontrado.");
     }
-    if (order.status !== "pending") {
+    if (order.status !== "pending" && order.status !== "awaiting_verification") {
       throw new ConvexError("Este pedido não está mais pendente.");
     }
     await ctx.runMutation(internal.usage.grantCredits, {
@@ -299,7 +352,7 @@ export const confirmOrder = mutation({
   },
 });
 
-/** Mark a pending order as cancelled without granting credits. Admin only. */
+/** Cancel an open order without granting credits. Admin only. */
 export const cancelOrder = mutation({
   args: { orderId: v.id("manualOrders") },
   handler: async (ctx, { orderId }) => {
@@ -308,7 +361,7 @@ export const cancelOrder = mutation({
     if (order === null) {
       throw new ConvexError("Pedido não encontrado.");
     }
-    if (order.status !== "pending") {
+    if (order.status !== "pending" && order.status !== "awaiting_verification") {
       throw new ConvexError("Este pedido não está mais pendente.");
     }
     await ctx.db.patch(orderId, { status: "cancelled", cancelledAt: Date.now() });

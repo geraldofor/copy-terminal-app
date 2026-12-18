@@ -15,6 +15,16 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Preview e branch deploy buildam só o frontend: o contexto de preview
+# herda a CONVEX_DEPLOY_KEY de produção e o Convex recusa deploy
+# não-produção com chave de produção. Deploy das funções Convex só em
+# produção (comando do [build] acima).
+[context.deploy-preview]
+  command = "npm run build"
+
+[context.branch-deploy]
+  command = "npm run build"
+
 
 # SPA fallback: /auth, /dashboard e qualquer rota client-side devem
 # servir index.html em vez de retornar 404 ao dar refresh na página.

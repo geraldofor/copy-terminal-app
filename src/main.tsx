@@ -152,14 +152,9 @@ createRoot(document.getElementById("root")!).render(
                     </RequireAuth>
                   }
                 />
-                <Route
-                  path="/plans"
-                  element={
-                    <RequireAuth>
-                      <Plans />
-                    </RequireAuth>
-                  }
-                />
+                {/* Public: visitors can see plans/prices/payment methods;
+                    buying requires sign-in (handled inside Plans). */}
+                <Route path="/plans" element={<Plans />} />
                 <Route
                   path="/admin"
                   element={

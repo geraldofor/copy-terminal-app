@@ -113,13 +113,15 @@ benefícios, prova social e CTA.
   "landing.faq1q": "O que é uma copy?",
   "landing.faq1a": "Copy é o texto de marketing que vende: anúncios, legendas, roteiros e e-mails. O copyforge escreve isso por você, no tom certo para a sua marca.",
   "landing.faq2q": "Como funcionam os créditos?",
-  "landing.faq2a": "Cada geração consome 1 crédito. Contas novas ganham 25 grátis para começar; depois, você compra pacotes de créditos com PayPal — sem mensalidade e sem fidelidade.",
+  "landing.faq2a": "Cada geração consome 1 crédito. Contas novas ganham 25 grátis para começar; depois, você compra pacotes de créditos ou assina um plano — sem fidelidade.",
   "landing.faq3q": "Posso editar ou reescrever as copies?",
   "landing.faq3a": "Sim. Toda copy gerada pode ser copiada com um clique, editada na hora, salva no histórico ou reescrita com o mesmo briefing.",
   "landing.faq4q": "Em quais idiomas o copyforge gera?",
   "landing.faq4a": "A interface e as copies seguem o idioma que você escolher: português, inglês ou espanhol. Dá para trocar a qualquer momento.",
   "landing.faq5q": "Preciso de cartão de crédito para começar?",
-  "landing.faq5a": "Não. Você começa com 25 créditos grátis e só paga se quiser comprar mais — via PayPal, com a segurança de sempre.",
+  "landing.faq5a": "Não. Você começa com 25 créditos grátis e só paga se quiser comprar mais créditos ou assinar um plano.",
+  "landing.faq6q": "Quais formas de pagamento vocês aceitam?",
+  "landing.faq6a": "Depende do que estiver ativo na página de planos: pagamento manual via PayPal (você envia para o nosso e-mail e confirmamos) e, quando disponível, PayPal automático. As opções aceitas aparecem em /plans antes de você comprar — e o plano grátis não pede cartão.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -302,7 +304,7 @@ benefícios, prova social e CTA.
   "admin.origin": "origem",
 
   /* Plans */
-  "plan.subtitle": "assine um plano ou compre créditos avulsos com PayPal",
+  "plan.subtitle": "assine um plano ou compre créditos avulsos",
   "plan.current": "// créditos atuais: {n}",
   "plan.perCopy": "≈ {unit}/copy",
   "plan.popular": "mais popular",
@@ -313,11 +315,15 @@ benefícios, prova social e CTA.
   "plan.errEnv": "PayPal não configurado — adicione PAYPAL_CLIENT_ID nas chaves do projeto.",
   "plan.notConfiguredTitle": "paypal ainda não configurado",
   "plan.notConfiguredDesc": "Adicione PAYPAL_CLIENT_ID e PAYPAL_CLIENT_SECRET nas chaves do projeto (modo sandbox por padrão). Depois é só testar com uma conta sandbox do PayPal.",
-  "plan.secure": "// pagamento processado pelo PayPal — nenhum cartão é salvo no app",
+  "plan.secure": "// pagamento processado pelo provedor escolhido — nenhum cartão é salvo no app",
   "plan.creditNote": "1 crédito = 1 copy gerada",
   "plan.demoHint": "// quer testar sem pagar? use a recarga demo abaixo",
   "plan.demo": "+10 créditos (demo)",
   "plan.back": "← voltar ao painel",
+  "plan.paymentMethods": "// formas de pagamento aceitas: {methods}",
+  "plan.paymentManual": "PayPal (manual)",
+  "plan.paymentPaypal": "PayPal",
+  "plan.signInToBuy": "entrar para comprar",
   "plan.sectionSubs": "// planos de assinatura",
   "plan.sectionSubsDesc": "assinatura mensal ou anual · créditos renovam todo mês e acumulam até o teto do plano",
   "plan.monthly": "mensal",
@@ -352,7 +358,7 @@ benefícios, prova social e CTA.
   "manual.instructionsLabel": "// como pagar",
   "manual.instructionsEmpty":
     "As instruções de pagamento ainda não foram configuradas. Faça a transferência do valor acima e envie o código do pedido para confirmarmos — os créditos entram assim que o pagamento for confirmado.",
-  "manual.pending": "aguardando pagamento/confirmação",
+  "manual.pending": "aguardando pagamento",
   "manual.confirmed": "pagamento confirmado — +{credits} créditos",
   "manual.cancelled": "cancelado",
   "manual.note":
@@ -386,10 +392,27 @@ benefícios, prova social e CTA.
   "manual.noOrders": "nenhum pedido encontrado",
   "manual.configTitle": "// instruções de pagamento",
   "manual.configDesc":
-    "Exibidas para o cliente na tela de pagamento manual — link de pagamento (Mercado Pago etc.) + chave PIX, PayPal.me, dados bancários.",
+    "O cliente paga manualmente via PayPal para o e-mail abaixo, com o código do pedido na nota, e toca em \"já paguei\". Você confere no PayPal e confirma aqui para liberar os créditos. As instruções extras são opcionais.",
   "manual.paymentUrlLabel": "link de pagamento (abre o botão \"Pagar agora\")",
   "manual.configSave": "salvar instruções",
   "manual.configSaved": "Instruções salvas",
+  "manual.awaitingVerification": "aguardando verificação",
+  "manual.paypalEmailLabel": "e-mail do PayPal — envie o pagamento para",
+  "manual.amountLabel": "valor — em dólar (USD)",
+  "manual.amountLabelBRL": "valor — em reais (BRL)",
+  "manual.copy": "copiar",
+  "manual.copied": "copiado!",
+  "manual.paypalInstructions":
+    "Envie US$ {amount} via PayPal para {email}. Escolha \"Goods and Services\" (não \"Friends and Family\") e coloque o código {ref} na nota do pagamento. Depois volte aqui e toque em \"já paguei\".",
+  "manual.paypalInstructionsBRL":
+    "Envie R$ {amount} via PayPal para {email}. Escolha \"Goods and Services\" (não \"Friends and Family\") e coloque o código {ref} na nota do pagamento. Depois volte aqui e toque em \"já paguei\".",
+  "manual.iHavePaid": "já paguei",
+  "manual.iHavePaidOk": "Recebido! Vamos verificar o pagamento e liberar seus créditos.",
+  "manual.iHavePaidErr": "Não foi possível marcar como pago. Tente novamente.",
+  "manual.awaitingNote":
+    "// pagamento marcado como feito — estamos verificando; os créditos entram assim que confirmarmos",
+  "manual.paypalEmailConfigLabel": "e-mail do PayPal (recebe os pagamentos manuais)",
+  "manual.extraInstructionsLabel": "instruções extras (opcional)",
   "manual.err": "Ação não autorizada",
 } as const;
 
@@ -495,13 +518,15 @@ social proof, and CTA.
   "landing.faq1q": "What is copy?",
   "landing.faq1a": "Copy is the marketing text that sells: ads, captions, scripts and emails. CopyForge writes it for you, in the right tone for your brand.",
   "landing.faq2q": "How do credits work?",
-  "landing.faq2a": "Each generation costs 1 credit. New accounts get 25 free to start; after that you buy credit packs with PayPal — no monthly fee, no lock-in.",
+  "landing.faq2a": "Each generation costs 1 credit. New accounts get 25 free to start; after that you buy credit packs or subscribe to a plan — no lock-in.",
   "landing.faq3q": "Can I edit or rewrite the copies?",
   "landing.faq3a": "Yes. Every generated copy can be copied with one click, edited on the spot, saved to history or rewritten with the same brief.",
   "landing.faq4q": "Which languages does CopyForge generate in?",
   "landing.faq4a": "The interface and the copies follow the language you choose: English, Portuguese or Spanish. You can switch at any time.",
   "landing.faq5q": "Do I need a credit card to start?",
-  "landing.faq5a": "No. You start with 25 free credits and only pay if you want to buy more — via PayPal, with the usual security.",
+  "landing.faq5a": "No. You start with 25 free credits and only pay if you want more credits or a subscription.",
+  "landing.faq6q": "Which payment methods do you accept?",
+  "landing.faq6a": "It depends on what is active on the plans page: manual payment via PayPal (you send it to our email and we confirm) and, when available, automatic PayPal. The accepted options are shown on /plans before you buy — and the free plan asks for no card.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -683,7 +708,7 @@ social proof, and CTA.
   "admin.origin": "origin",
 
   /* Plans */
-  "plan.subtitle": "pick a subscription or buy top-up credits with PayPal",
+  "plan.subtitle": "pick a subscription or buy top-up credits",
   "plan.current": "// current credits: {n}",
   "plan.perCopy": "≈ {unit}/copy",
   "plan.popular": "most popular",
@@ -694,11 +719,15 @@ social proof, and CTA.
   "plan.errEnv": "PayPal not configured — add PAYPAL_CLIENT_ID to the project keys.",
   "plan.notConfiguredTitle": "paypal not configured yet",
   "plan.notConfiguredDesc": "Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET to the project keys (sandbox mode by default). Then test with a PayPal sandbox account.",
-  "plan.secure": "// payment processed by PayPal — no card is stored in the app",
+  "plan.secure": "// payment processed by the chosen provider — no card is stored in the app",
   "plan.creditNote": "1 credit = 1 generated copy",
   "plan.demoHint": "// want to try without paying? use the demo top-up below",
   "plan.demo": "+10 credits (demo)",
   "plan.back": "← back to dashboard",
+  "plan.paymentMethods": "// accepted payment methods: {methods}",
+  "plan.paymentManual": "PayPal (manual)",
+  "plan.paymentPaypal": "PayPal",
+  "plan.signInToBuy": "sign in to buy",
   "plan.sectionSubs": "// subscription plans",
   "plan.sectionSubsDesc": "monthly or annual billing · credits renew every month and roll over up to the plan cap",
   "plan.monthly": "monthly",
@@ -733,7 +762,7 @@ social proof, and CTA.
   "manual.instructionsLabel": "// how to pay",
   "manual.instructionsEmpty":
     "Payment instructions are not configured yet. Transfer the amount above and send us the order code to confirm — credits are released as soon as the payment is confirmed.",
-  "manual.pending": "awaiting payment/confirmation",
+  "manual.pending": "awaiting payment",
   "manual.confirmed": "payment confirmed — +{credits} credits",
   "manual.cancelled": "cancelled",
   "manual.note":
@@ -767,10 +796,27 @@ social proof, and CTA.
   "manual.noOrders": "no orders found",
   "manual.configTitle": "// payment instructions",
   "manual.configDesc":
-    "Shown to the customer on the manual payment screen — payment link (Mercado Pago etc.) + PIX key, PayPal.me, bank details.",
+    "The customer pays manually via PayPal to the email below, with the order code in the note, then taps \"I have paid\". You check PayPal and confirm here to release the credits. Extra instructions are optional.",
   "manual.paymentUrlLabel": "payment link (powers the \"Pay now\" button)",
   "manual.configSave": "save instructions",
   "manual.configSaved": "Instructions saved",
+  "manual.awaitingVerification": "awaiting verification",
+  "manual.paypalEmailLabel": "PayPal email — send the payment to",
+  "manual.amountLabel": "amount — in US dollars (USD)",
+  "manual.amountLabelBRL": "amount — in Brazilian reais (BRL)",
+  "manual.copy": "copy",
+  "manual.copied": "copied!",
+  "manual.paypalInstructions":
+    "Send US$ {amount} via PayPal to {email}. Choose \"Goods and Services\" (not \"Friends and Family\") and add the code {ref} in the payment note. Then come back here and tap \"I have paid\".",
+  "manual.paypalInstructionsBRL":
+    "Send R$ {amount} via PayPal to {email}. Choose \"Goods and Services\" (not \"Friends and Family\") and add the code {ref} in the payment note. Then come back here and tap \"I have paid\".",
+  "manual.iHavePaid": "I have paid",
+  "manual.iHavePaidOk": "Got it! We will verify the payment and release your credits.",
+  "manual.iHavePaidErr": "Could not mark as paid. Try again.",
+  "manual.awaitingNote":
+    "// payment marked as sent — we are verifying it; credits land as soon as we confirm",
+  "manual.paypalEmailConfigLabel": "PayPal email (receives manual payments)",
+  "manual.extraInstructionsLabel": "extra instructions (optional)",
   "manual.err": "Action not authorized",
 };
 
@@ -874,13 +920,15 @@ beneficios, prueba social y CTA.
   "landing.faq1q": "¿Qué es un copy?",
   "landing.faq1a": "Un copy es el texto de marketing que vende: anuncios, leyendas, guiones y correos. CopyForge lo escribe por ti, con el tono adecuado para tu marca.",
   "landing.faq2q": "¿Cómo funcionan los créditos?",
-  "landing.faq2a": "Cada generación consume 1 crédito. Las cuentas nuevas reciben 25 gratis para empezar; luego compras paquetes de créditos con PayPal — sin mensualidad ni fidelidad.",
+  "landing.faq2a": "Cada generación consume 1 crédito. Las cuentas nuevas reciben 25 gratis para empezar; luego compras paquetes de créditos o te suscribes a un plan — sin fidelidad.",
   "landing.faq3q": "¿Puedo editar o reescribir los copies?",
   "landing.faq3a": "Sí. Cada copy generado se puede copiar con un clic, editar al instante, guardar en el historial o reescribir con el mismo briefing.",
   "landing.faq4q": "¿En qué idiomas genera CopyForge?",
   "landing.faq4a": "La interfaz y los copies siguen el idioma que elijas: español, portugués o inglés. Puedes cambiarlo en cualquier momento.",
   "landing.faq5q": "¿Necesito tarjeta de crédito para empezar?",
-  "landing.faq5a": "No. Empiezas con 25 créditos gratis y solo pagas si quieres comprar más — vía PayPal, con la seguridad de siempre.",
+  "landing.faq5a": "No. Empiezas con 25 créditos gratis y solo pagas si quieres más créditos o una suscripción.",
+  "landing.faq6q": "¿Qué formas de pago aceptan?",
+  "landing.faq6a": "Depende de lo que esté activo en la página de planes: pago manual vía PayPal (lo envías a nuestro correo y lo confirmamos) y, cuando esté disponible, PayPal automático. Las opciones aceptadas aparecen en /plans antes de comprar — y el plan gratis no pide tarjeta.",
 
   /* Auth */
   "auth.loginTitle": "$ copyforge login",
@@ -1062,7 +1110,7 @@ beneficios, prueba social y CTA.
   "admin.origin": "origen",
 
   /* Plans */
-  "plan.subtitle": "elige una suscripción o compra créditos sueltos con PayPal",
+  "plan.subtitle": "elige una suscripción o compra créditos sueltos",
   "plan.current": "// créditos actuales: {n}",
   "plan.perCopy": "≈ {unit}/copy",
   "plan.popular": "más popular",
@@ -1073,11 +1121,15 @@ beneficios, prueba social y CTA.
   "plan.errEnv": "PayPal no configurado — añade PAYPAL_CLIENT_ID en las claves del proyecto.",
   "plan.notConfiguredTitle": "paypal aún no configurado",
   "plan.notConfiguredDesc": "Añade PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET en las claves del proyecto (modo sandbox por defecto). Luego prueba con una cuenta sandbox de PayPal.",
-  "plan.secure": "// pago procesado por PayPal — ninguna tarjeta se guarda en la app",
+  "plan.secure": "// pago procesado por el proveedor elegido — ninguna tarjeta se guarda en la app",
   "plan.creditNote": "1 crédito = 1 copy generada",
   "plan.demoHint": "// ¿quieres probar sin pagar? usa la recarga demo de abajo",
   "plan.demo": "+10 créditos (demo)",
   "plan.back": "← volver al panel",
+  "plan.paymentMethods": "// formas de pago aceptadas: {methods}",
+  "plan.paymentManual": "PayPal (manual)",
+  "plan.paymentPaypal": "PayPal",
+  "plan.signInToBuy": "iniciar sesión para comprar",
   "plan.sectionSubs": "// planes de suscripción",
   "plan.sectionSubsDesc": "facturación mensual o anual · los créditos se renuevan cada mes y se acumulan hasta el tope del plan",
   "plan.monthly": "mensual",
@@ -1112,7 +1164,7 @@ beneficios, prueba social y CTA.
   "manual.instructionsLabel": "// cómo pagar",
   "manual.instructionsEmpty":
     "Las instrucciones de pago aún no están configuradas. Transfiere el importe de arriba y envíanos el código del pedido para confirmar — los créditos se liberan en cuanto se confirme el pago.",
-  "manual.pending": "esperando pago/confirmación",
+  "manual.pending": "esperando pago",
   "manual.confirmed": "pago confirmado — +{credits} créditos",
   "manual.cancelled": "cancelado",
   "manual.note":
@@ -1146,10 +1198,27 @@ beneficios, prueba social y CTA.
   "manual.noOrders": "no se encontraron pedidos",
   "manual.configTitle": "// instrucciones de pago",
   "manual.configDesc":
-    "Se muestran al cliente en la pantalla de pago manual — enlace de pago (Mercado Pago, etc.) + clave PIX, PayPal.me, datos bancarios.",
+    "El cliente paga manualmente vía PayPal al correo de abajo, con el código del pedido en la nota, y toca \"ya pagué\". Tú revisas PayPal y confirmas aquí para liberar los créditos. Las instrucciones extra son opcionales.",
   "manual.paymentUrlLabel": "enlace de pago (activa el botón \"Pagar ahora\")",
   "manual.configSave": "guardar instrucciones",
   "manual.configSaved": "Instrucciones guardadas",
+  "manual.awaitingVerification": "esperando verificación",
+  "manual.paypalEmailLabel": "correo de PayPal — envía el pago a",
+  "manual.amountLabel": "importe — en dólares (USD)",
+  "manual.amountLabelBRL": "importe — en reales (BRL)",
+  "manual.copy": "copiar",
+  "manual.copied": "¡copiado!",
+  "manual.paypalInstructions":
+    "Envía US$ {amount} vía PayPal a {email}. Elige \"Goods and Services\" (no \"Friends and Family\") y pon el código {ref} en la nota del pago. Luego vuelve aquí y toca \"ya pagué\".",
+  "manual.paypalInstructionsBRL":
+    "Envía R$ {amount} vía PayPal a {email}. Elige \"Goods and Services\" (no \"Friends and Family\") y pon el código {ref} en la nota del pago. Luego vuelve aquí y toca \"ya pagué\".",
+  "manual.iHavePaid": "ya pagué",
+  "manual.iHavePaidOk": "¡Recibido! Verificaremos el pago y liberaremos tus créditos.",
+  "manual.iHavePaidErr": "No se pudo marcar como pagado. Inténtalo de nuevo.",
+  "manual.awaitingNote":
+    "// pago marcado como enviado — lo estamos verificando; los créditos llegan en cuanto lo confirmemos",
+  "manual.paypalEmailConfigLabel": "correo de PayPal (recibe los pagos manuales)",
+  "manual.extraInstructionsLabel": "instrucciones extra (opcional)",
   "manual.err": "Acción no autorizada",
 };
 
