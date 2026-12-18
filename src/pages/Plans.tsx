@@ -9,6 +9,7 @@ import {
   type SubscriptionPlan,
 } from "@/convex/packs";
 import { useI18n } from "@/i18n";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,6 +66,10 @@ type ManualOrder = {
 
 export default function Plans() {
   const { t, locale, dateLocale } = useI18n();
+  // /plans is public: signed-out visitors see plans, prices and payment
+  // methods; buying requires sign-in and returns here afterwards.
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const signedOut = !authLoading && !isAuthenticated;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -92,6 +97,13 @@ export default function Plans() {
   const manualConfigured =
     manualInfo !== undefined &&
     (!!manualInfo.instructions || !!manualInfo.paymentUrl);
+
+  const paymentMethodLabels: string[] = [
+    ...(manualConfigured ? [t("plan.paymentManual")] : []),
+    ...(paypalEnabled ? [t("plan.paymentPaypal")] : []),
+  ];
+
+  const goSignInToBuy = () => navigate("/auth?returnTo=/plans");
 
   const [billing, setBilling] = useState<BillingCycle>("monthly");
   const [busyTopUp, setBusyTopUp] = useState<string | null>(null);
@@ -125,7 +137,7 @@ export default function Plans() {
       setSearchParams({}, { replace: true });
       return;
     }
-    if (subscriptionId) {
+    if (subscriptionId && !authLoading && isAuthenticated) {
       setSearchParams({}, { replace: true });
       activatePayPalSubscription({ paypalSubscriptionId: subscriptionId })
         .then((result) => {
@@ -142,7 +154,7 @@ export default function Plans() {
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, isAuthenticated]);
 
   const handleApproveTopUp = async (packId: string, orderId: string) => {
     setBusyTopUp(packId);
@@ -160,6 +172,7 @@ export default function Plans() {
   };
 
   const handleSubscribe = async (plan: SubscriptionPlan) => {
+    if (!isAuthenticated) return goSignInToBuy();
     // Open the popup synchronously so the browser doesn't block it.
     const win = window.open("about:blank", "_blank");
     setSubscribing(plan.id);
@@ -183,6 +196,7 @@ export default function Plans() {
   };
 
   const handleDemo = async () => {
+    if (!isAuthenticated) return goSignInToBuy();
     try {
       await addCredits({ amount: 10 });
       toast.success(t("dash.rechargeOk"));
@@ -198,6 +212,7 @@ export default function Plans() {
     itemId: string,
     currency: "BRL" | "USD",
   ) => {
+    if (!isAuthenticated) return goSignInToBuy();
     setManualBusy(itemId);
     try {
       const { order } = await createManualOrder({ itemType, itemId, currency });
@@ -284,7 +299,7 @@ export default function Plans() {
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="text-term-green">//</span> {t("plan.sectionSubs")}
+            {t("plan.sectionSubs")}
           </p>
           <p className="mt-1 font-mono text-[11px] leading-4 text-muted-foreground">
             {t("plan.sectionSubsDesc")}
@@ -391,6 +406,14 @@ export default function Plans() {
                 >
                   {t("landing.planGet")}
                 </Button>
+              ) : signedOut ? (
+                <Button
+                  size="sm"
+                  className="mt-4 w-full font-mono text-[11px]"
+                  onClick={goSignInToBuy}
+                >
+                  {t("plan.signInToBuy")}
+                </Button>
               ) : subscribing === plan.id ? (
                 <div className="mt-4 flex h-8 items-center justify-center gap-2 rounded-md border font-mono text-[11px] text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
@@ -421,7 +444,7 @@ export default function Plans() {
                   {t("manual.subscribeShort")}
                 </Button>
               )}
-              {!free && paypalEnabled && (
+              {!free && !signedOut && paypalEnabled && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -448,7 +471,7 @@ export default function Plans() {
     <>
       <div className="mt-10">
         <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-          <span className="text-term-green">//</span> {t("plan.sectionTopups")}
+          {t("plan.sectionTopups")}
         </p>
         <p className="mt-1 font-mono text-[11px] text-muted-foreground">
           {t("plan.sectionTopupsDesc")}
@@ -496,7 +519,15 @@ export default function Plans() {
               </div>
 
               <div className="mt-5 flex-1 space-y-2">
-                {busyTopUp === pack.id ? (
+                {signedOut ? (
+                  <Button
+                    size="sm"
+                    className="w-full font-mono text-[11px]"
+                    onClick={goSignInToBuy}
+                  >
+                    {t("plan.signInToBuy")}
+                  </Button>
+                ) : busyTopUp === pack.id ? (
                   <div className="flex h-10 items-center justify-center gap-2 rounded-md border font-mono text-xs text-muted-foreground">
                     <Loader2 className="size-4 animate-spin" />
                     {t("plan.buying")}
@@ -518,6 +549,7 @@ export default function Plans() {
                     }}
                   />
                 ) : null}
+                {!signedOut && (
                 <Button
                   size="sm"
                   variant={paypalEnabled ? "outline" : "default"}
@@ -532,6 +564,7 @@ export default function Plans() {
                   )}
                   {t("manual.buy")}
                 </Button>
+                )}
               </div>
             </div>
           );
@@ -554,20 +587,35 @@ export default function Plans() {
               {t("plan.subtitle")}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full border border-term-green/30 bg-term-soft px-2.5 py-1 font-mono text-[11px] text-term-green-deep">
-              <span className="size-1.5 rounded-full bg-current" />
-              {t("plan.current", { n: credits ?? "…" })}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="size-3.5" />
-              {t("plan.back")}
+          {isAuthenticated ? (
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 rounded-full border border-term-green/30 bg-term-soft px-2.5 py-1 font-mono text-[11px] text-term-green-deep">
+                <span className="size-1.5 rounded-full bg-current" />
+                {t("plan.current", { n: credits ?? "…" })}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
+                <ArrowLeft className="size-3.5" />
+                {t("plan.back")}
+              </Button>
+            </div>
+          ) : signedOut ? (
+            <Button variant="outline" size="sm" className="font-mono" onClick={goSignInToBuy}>
+              {t("nav.signin")}
             </Button>
-          </div>
+          ) : null}
         </header>
 
-        {/* Not-configured warning (only when no payment method works at all) */}
-        {manualInfo !== undefined && !paypalEnabled && !manualConfigured && (
+        {/* Accepted payment methods, based on the real configuration */}
+        {paymentMethodLabels.length > 0 && (
+          <p className="mt-6 rounded-md border bg-card px-4 py-3 font-mono text-xs text-muted-foreground">
+            {t("plan.paymentMethods", {
+              methods: paymentMethodLabels.join(" · "),
+            })}
+          </p>
+        )}
+
+        {/* Not-configured warning (signed-in only: it contains setup steps) */}
+        {isAuthenticated && manualInfo !== undefined && !paypalEnabled && !manualConfigured && (
           <div className="mt-8 rounded-md border border-term-amber/40 bg-term-amber/10 p-4">
             <p className="flex items-center gap-2 font-mono text-sm font-semibold text-term-amber">
               <Zap className="size-4" />
@@ -604,21 +652,24 @@ export default function Plans() {
             <ShieldCheck className="size-4 shrink-0 text-term-green" />
             {t("plan.secure")}
           </p>
-          <div className="flex items-center gap-3">
-            <p className="font-mono text-[11px] text-muted-foreground">
-              {t("plan.demoHint")}
-            </p>
-            <Button size="sm" variant="outline" className="font-mono text-[11px]" onClick={handleDemo}>
-              <Plus className="size-3.5" />
-              {t("plan.demo")}
-            </Button>
-          </div>
+          {isAuthenticated && (
+            <div className="flex items-center gap-3">
+              <p className="font-mono text-[11px] text-muted-foreground">
+                {t("plan.demoHint")}
+              </p>
+              <Button size="sm" variant="outline" className="font-mono text-[11px]" onClick={handleDemo}>
+                <Plus className="size-3.5" />
+                {t("plan.demo")}
+              </Button>
+            </div>
+          )}
         </div>
 
-        {/* My manual payment orders */}
+        {/* My manual payment orders (signed-in only) */}
+        {isAuthenticated && (
         <div className="mt-10">
           <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="text-term-green">//</span> {t("manual.myOrders")}
+            {t("manual.myOrders")}
             <span className="ml-2 text-term-dim">({myOrders?.length ?? 0})</span>
           </p>
           {!myOrders || myOrders.length === 0 ? (
@@ -661,6 +712,7 @@ export default function Plans() {
             </ul>
           )}
         </div>
+        )}
       </div>
 
       {/* Manual payment dialog */}

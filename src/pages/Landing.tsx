@@ -73,6 +73,7 @@ export default function Landing() {
     { q: t("landing.faq3q"), a: t("landing.faq3a") },
     { q: t("landing.faq4q"), a: t("landing.faq4a") },
     { q: t("landing.faq5q"), a: t("landing.faq5a") },
+    { q: t("landing.faq6q"), a: t("landing.faq6a") },
   ];
 
   useEffect(() => {
@@ -83,8 +84,8 @@ export default function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
       <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <a href="#" className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
+          <a href="#" className="flex shrink-0 items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-md bg-term-green text-white">
               <TerminalSquare className="size-4" />
             </span>
@@ -106,15 +107,15 @@ export default function Landing() {
               <span className="text-term-green">./</span>{t("nav.faq")}
             </a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LanguageSelect compact />
-            <Button asChild variant="ghost" size="sm" className="font-mono">
+            <Button asChild variant="ghost" size="sm" className="hidden font-mono sm:inline-flex">
               <a href="/auth">{t("nav.signin")}</a>
             </Button>
-            <Button asChild size="sm" className="font-mono">
+            <Button asChild size="sm" className="whitespace-nowrap px-2.5 font-mono text-xs sm:px-3 sm:text-sm">
               <a href="/auth">
                 {t("nav.signup")}
-                <ArrowRight className="size-4" />
+                <ArrowRight className="hidden size-4 sm:block" />
               </a>
             </Button>
           </div>
@@ -155,7 +156,7 @@ export default function Landing() {
               </Button>
             </div>
             <p className="mt-4 font-mono text-[11px] text-muted-foreground">
-              <span className="text-term-green">//</span> {t("landing.note")}
+              {t("landing.note")}
             </p>
             <p className="mt-2 font-mono text-[10px] text-muted-foreground/70">
               <span className="text-term-dim">$</span> {trustBadges.join(" · ")}
