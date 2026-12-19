@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { LanguageSelect } from "@/components/LanguageSelect";
+import { useI18n } from "@/i18n";
 import { TerminalSquare } from "lucide-react";
 
 /**
@@ -25,6 +26,7 @@ export function LegalPage({
   updated: string;
   sections: LegalSection[];
 }) {
+  const { t } = useI18n();
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
@@ -97,13 +99,13 @@ export function LegalPage({
           </p>
           <div className="flex items-center gap-4">
             <a href="/privacy" className="transition-colors hover:text-foreground">
-              privacy
+              {t("footer.privacy")}
             </a>
             <a href="/terms" className="transition-colors hover:text-foreground">
-              terms
+              {t("footer.terms")}
             </a>
             <a href="/" className="transition-colors hover:text-foreground">
-              home
+              {t("footer.home")}
             </a>
           </div>
           <p className="text-term-dim">secure_channel · copyforge</p>

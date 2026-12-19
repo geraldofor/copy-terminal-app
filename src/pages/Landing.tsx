@@ -550,10 +550,10 @@ export default function Landing() {
           </p>
           <div className="flex items-center gap-4">
             <a href="/privacy" className="transition-colors hover:text-foreground">
-              privacy
+              {t("footer.privacy")}
             </a>
             <a href="/terms" className="transition-colors hover:text-foreground">
-              terms
+              {t("footer.terms")}
             </a>
           </div>
           <p className="text-term-dim">{t("landing.footerTagline")}</p>

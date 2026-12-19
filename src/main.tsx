@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { I18nProvider } from "@/i18n";
+import { I18nProvider, useI18n } from "@/i18n";
 import { ConvexReactClient } from "convex/react";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -89,26 +89,30 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
 
 
-/** Per-route document titles (SEO). Falls back to the product name. */
-const ROUTE_TITLES: Record<string, string> = {
-  "/": "CopyForge — Terminal de Copywriting com IA",
-  "/auth": "Entrar — CopyForge",
-  "/dashboard": "Painel — CopyForge",
-  "/plans": "Planos e Créditos — CopyForge",
-  "/admin": "Admin — CopyForge",
-  "/privacy": "Privacy Policy — CopyForge",
-  "/terms": "Terms of Service — CopyForge",
-};
+/** Per-route document title keys, localized with the UI locale. */
+const ROUTE_TITLE_KEYS = {
+  "/": "title.home",
+  "/auth": "title.auth",
+  "/dashboard": "title.dashboard",
+  "/plans": "title.plans",
+  "/admin": "title.admin",
+  "/privacy": "title.privacy",
+  "/terms": "title.terms",
+} as const;
 
 function RouteSyncer() {
   const location = useLocation();
+  const { t } = useI18n();
   useEffect(() => {
-    document.title = ROUTE_TITLES[location.pathname] ?? "CopyForge — Copywriting com IA";
+    const key =
+      ROUTE_TITLE_KEYS[location.pathname as keyof typeof ROUTE_TITLE_KEYS] ??
+      "title.fallback";
+    document.title = t(key);
     window.parent.postMessage(
       { type: "iframe-route-change", path: location.pathname },
       "*",
     );
-  }, [location.pathname]);
+  }, [location.pathname, t]);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
