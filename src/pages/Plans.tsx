@@ -364,17 +364,21 @@ export default function Plans() {
                   : "",
               )}
             >
-              {plan.popular && (
-                <span className="absolute -top-2.5 left-4 rounded-full border border-term-green/40 bg-term-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-term-green-deep">
-                  {t("plan.popular")}
-                </span>
-              )}
-              {!free && plan.trialMonths > 0 && (
-                <span className="absolute -top-2.5 right-4 flex items-center gap-1 rounded-full border border-term-amber/40 bg-term-amber/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-term-amber">
-                  <Sparkles className="size-3" />
-                  {t("plan.trial")}
-                </span>
-              )}
+              {/* Selos em fluxo (não absolutos) para nunca se sobreporem
+                  em cards estreitos ou textos longos de outro locale. */}
+              <div className="mb-3 flex min-h-5 flex-wrap items-center gap-1.5">
+                {plan.popular && (
+                  <span className="rounded-full border border-term-green/40 bg-term-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-term-green-deep">
+                    {t("plan.popular")}
+                  </span>
+                )}
+                {!free && plan.trialMonths > 0 && (
+                  <span className="flex items-center gap-1 rounded-full border border-term-amber/40 bg-term-amber/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-term-amber">
+                    <Sparkles className="size-3" />
+                    {t("plan.trial")}
+                  </span>
+                )}
+              </div>
 
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                 <span className="text-term-green">$</span> plan:
