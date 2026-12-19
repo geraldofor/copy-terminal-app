@@ -75,6 +75,17 @@ const pt = {
   "landing.trust3": "// sem fidelidade — compre créditos quando quiser",
   "landing.footerTagline":
     "do briefing à copy pronta para publicar",
+  "footer.privacy": "privacidade",
+  "footer.terms": "termos",
+  "footer.home": "início",
+  "title.home": "CopyForge — Terminal de Copywriting com IA",
+  "title.auth": "Entrar — CopyForge",
+  "title.dashboard": "Painel — CopyForge",
+  "title.plans": "Planos e Créditos — CopyForge",
+  "title.admin": "Admin — CopyForge",
+  "title.privacy": "Política de Privacidade — CopyForge",
+  "title.terms": "Termos de Uso — CopyForge",
+  "title.fallback": "CopyForge — Copywriting com IA",
   "landing.heroText": `$ copyforge run meta-ads --tone persuasivo
 › público: profissionais de marketing … ok
 › produto: curso de automação … ok
@@ -481,6 +492,17 @@ const en: UiStrings = {
   "landing.trust3": "// no lock-in — buy credits when you want",
   "landing.footerTagline":
     "from brief to copy ready to publish",
+  "footer.privacy": "privacy",
+  "footer.terms": "terms",
+  "footer.home": "home",
+  "title.home": "CopyForge — AI Copywriting Terminal",
+  "title.auth": "Sign in — CopyForge",
+  "title.dashboard": "Dashboard — CopyForge",
+  "title.plans": "Plans and Credits — CopyForge",
+  "title.admin": "Admin — CopyForge",
+  "title.privacy": "Privacy Policy — CopyForge",
+  "title.terms": "Terms of Service — CopyForge",
+  "title.fallback": "CopyForge — AI Copywriting",
   "landing.heroText": `$ copyforge run meta-ads --tone persuasive
 › audience: marketing professionals … ok
 › product: automation course … ok
@@ -884,6 +906,17 @@ const es: UiStrings = {
   "landing.trust3": "// sin compromiso — compra créditos cuando quieras",
   "landing.footerTagline":
     "del briefing al copy listo para publicar",
+  "footer.privacy": "privacidad",
+  "footer.terms": "términos",
+  "footer.home": "inicio",
+  "title.home": "CopyForge — Terminal de Copywriting con IA",
+  "title.auth": "Entrar — CopyForge",
+  "title.dashboard": "Panel — CopyForge",
+  "title.plans": "Planes y Créditos — CopyForge",
+  "title.admin": "Admin — CopyForge",
+  "title.privacy": "Política de Privacidad — CopyForge",
+  "title.terms": "Términos de Uso — CopyForge",
+  "title.fallback": "CopyForge — Copywriting con IA",
   "landing.heroText": `$ copyforge run meta-ads --tone persuasivo
 › público: profesionales de marketing … ok
 › producto: curso de automatización … ok

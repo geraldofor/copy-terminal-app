@@ -303,11 +303,52 @@ function generateEmails(v: Record<string, string>, locale: Locale): string {
 /* Registry (localized per locale)                                     */
 /* ------------------------------------------------------------------ */
 
-const TEMPLATE_IDS: { id: string; path: string; icon: LucideIcon; generate: CopyTemplate["generate"] }[] = [
-  { id: "meta-ads", path: "~/templates/meta-ads.ts", icon: Megaphone, generate: generateMetaAds },
-  { id: "legendas", path: "~/templates/legendas.ts", icon: Captions, generate: generateLegendas },
-  { id: "roteiros", path: "~/templates/roteiros.ts", icon: Video, generate: generateRoteiros },
-  { id: "emails", path: "~/templates/emails.ts", icon: Mail, generate: generateEmails },
+const TEMPLATE_IDS: {
+  id: string;
+  paths: Record<Locale, string>;
+  icon: LucideIcon;
+  generate: CopyTemplate["generate"];
+}[] = [
+  {
+    id: "meta-ads",
+    paths: {
+      pt: "~/templates/meta-ads.ts",
+      en: "~/templates/meta-ads.ts",
+      es: "~/templates/meta-ads.ts",
+    },
+    icon: Megaphone,
+    generate: generateMetaAds,
+  },
+  {
+    id: "legendas",
+    paths: {
+      pt: "~/templates/legendas.ts",
+      en: "~/templates/captions.ts",
+      es: "~/templates/subtitulos.ts",
+    },
+    icon: Captions,
+    generate: generateLegendas,
+  },
+  {
+    id: "roteiros",
+    paths: {
+      pt: "~/templates/roteiros.ts",
+      en: "~/templates/scripts.ts",
+      es: "~/templates/guiones.ts",
+    },
+    icon: Video,
+    generate: generateRoteiros,
+  },
+  {
+    id: "emails",
+    paths: {
+      pt: "~/templates/emails.ts",
+      en: "~/templates/emails.ts",
+      es: "~/templates/correos.ts",
+    },
+    icon: Mail,
+    generate: generateEmails,
+  },
 ];
 
 const cache = new Map<Locale, CopyTemplate[]>();
@@ -317,13 +358,13 @@ export function getTemplates(locale: Locale): CopyTemplate[] {
   let list = cache.get(locale);
   if (!list) {
     const data = TEMPLATE_DATA[locale];
-    list = TEMPLATE_IDS.map(({ id, path, icon, generate }) => {
+    list = TEMPLATE_IDS.map(({ id, paths, icon, generate }) => {
       const meta = data.meta[id];
       return {
         id,
         name: meta.name,
         description: meta.description,
-        path,
+        path: paths[locale],
         tags: meta.tags,
         icon,
         fields: meta.fields,

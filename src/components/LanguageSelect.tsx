@@ -27,7 +27,7 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
         <Languages className="size-3.5" />
         {!compact && <SelectValue />}
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent position="popper" side="bottom" align="end" sideOffset={6} className="z-[100]">
         {OPTIONS.map((option) => (
           <SelectItem key={option.value} value={option.value} className="font-mono text-xs">
             <span className="mr-2">{option.flag}</span>
