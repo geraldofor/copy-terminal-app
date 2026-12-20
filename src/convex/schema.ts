@@ -77,6 +77,7 @@ const schema = defineSchema(
         v.literal("cancelled"),
       ),
       paidMarkedAt: v.optional(v.number()), // when customer marked as paid
+      adminNotifiedAt: v.optional(v.number()), // admin email alert sent (dedupe)
       confirmedAt: v.optional(v.number()),
       confirmedBy: v.optional(v.id("users")),
       cancelledAt: v.optional(v.number()),
