@@ -1,7 +1,15 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { mutation, query, MutationCtx, QueryCtx } from "./_generated/server";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  MutationCtx,
+  QueryCtx,
+} from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getPack, getPlan, packPrice } from "./packs";
 import { ROLES } from "./schema";
@@ -281,6 +289,15 @@ export const markOrderPaid = mutation({
       status: "awaiting_verification",
       paidMarkedAt: Date.now(),
     });
+    // Alert the admin by email (best-effort; never blocks the customer).
+    // Only reachable on the pending → awaiting_verification transition,
+    // and notifyAdminOrderAwaiting dedupes via adminNotifiedAt, so
+    // tapping "I have paid" again cannot send a second email.
+    await ctx.scheduler.runAfter(
+      0,
+      internal.manualPayments.notifyAdminOrderAwaiting,
+      { orderId },
+    );
     return { ok: true };
   },
 });
@@ -366,5 +383,177 @@ export const cancelOrder = mutation({
     }
     await ctx.db.patch(orderId, { status: "cancelled", cancelledAt: Date.now() });
     return { ok: true };
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* Admin email alert: order awaiting approval                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * When a customer marks "I have paid", email the admin so a paid order
+ * never sits invisible in the panel (e.g. Pix payments, which produce
+ * no PayPal email). This only notifies — approval stays manual, in the
+ * admin panel, after checking the payment.
+ *
+ * Provider: Resend (free tier is plenty for order alerts), called over
+ * plain HTTPS so no new dependency is needed. Configuration (Convex
+ * dashboard → Settings → Environment Variables):
+ *   RESEND_API_KEY            required to actually send
+ *   ADMIN_NOTIFICATION_EMAIL  optional; falls back to the PayPal email
+ *                             configured in the admin panel / env
+ *   EMAIL_FROM                optional; defaults to Resend's shared
+ *                             onboarding sender (works without a domain,
+ *                             but Resend only delivers it to the account
+ *                             owner's own email — fine for admin alerts)
+ *   SITE_URL                  optional; defaults to the production site
+ *
+ * Without RESEND_API_KEY (or if sending fails) this logs and returns
+ * quietly: the order flow is never affected.
+ */
+
+const DEFAULT_SITE_URL = "https://copy-terminal.netlify.app";
+
+/** Order + admin destination for the alert. Internal use only. */
+export const getOrderForAdminAlert = internalQuery({
+  args: { orderId: v.id("manualOrders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await ctx.db.get(orderId);
+    if (order === null) return null;
+    const doc = await ctx.db
+      .query("settings")
+      .withIndex("by_key", (q) => q.eq("key", SETTINGS_KEY))
+      .first();
+    const value = doc?.value as { paypalEmail?: string } | undefined;
+    return {
+      reference: order.reference,
+      itemName: order.itemName,
+      itemType: order.itemType,
+      credits: order.credits,
+      amount: order.amount,
+      currency: order.currency,
+      userEmail: order.userEmail ?? null,
+      status: order.status,
+      adminNotifiedAt: order.adminNotifiedAt ?? null,
+      configuredPaypalEmail: value?.paypalEmail ?? "",
+    };
+  },
+});
+
+/** Stamp the order as alerted so the admin is never emailed twice. */
+export const markAdminNotified = internalMutation({
+  args: { orderId: v.id("manualOrders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await ctx.db.get(orderId);
+    if (order === null || order.adminNotifiedAt) return { ok: false };
+    await ctx.db.patch(orderId, { adminNotifiedAt: Date.now() });
+    return { ok: true };
+  },
+});
+
+/** Send the "order awaiting approval" email to the admin. Best-effort. */
+export const notifyAdminOrderAwaiting = internalAction({
+  args: { orderId: v.id("manualOrders") },
+  handler: async (
+    ctx,
+    { orderId },
+  ): Promise<{ sent: boolean; reason?: string }> => {
+    const order: {
+      reference: string;
+      itemName: string;
+      credits: number;
+      amount: number;
+      currency: string;
+      userEmail: string | null;
+      status: string;
+      adminNotifiedAt: number | null;
+      configuredPaypalEmail: string;
+    } | null = await ctx.runQuery(
+      internal.manualPayments.getOrderForAdminAlert,
+      { orderId },
+    );
+    if (order === null || order.status !== "awaiting_verification") {
+      return { sent: false, reason: "order-not-awaiting" };
+    }
+    if (order.adminNotifiedAt) {
+      return { sent: false, reason: "already-notified" };
+    }
+
+    const adminEmail = (
+      process.env.ADMIN_NOTIFICATION_EMAIL ||
+      order.configuredPaypalEmail ||
+      process.env.MANUAL_PAYPAL_EMAIL ||
+      ""
+    ).trim();
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey || !adminEmail) {
+      console.log(
+        `[admin-alert] Pedido ${order.reference} aguardando aprovação, ` +
+          `mas o aviso por e-mail não está configurado ` +
+          `(RESEND_API_KEY ${apiKey ? "ok" : "ausente"}, ` +
+          `e-mail do admin ${adminEmail ? "ok" : "ausente"}).`,
+      );
+      return { sent: false, reason: "not-configured" };
+    }
+
+    const siteUrl = (process.env.SITE_URL || DEFAULT_SITE_URL).replace(
+      /\/$/,
+      "",
+    );
+    const amount = order.amount.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: order.currency,
+    });
+    const subject =
+      `[CopyForge] Pedido ${order.reference} aguardando aprovação — ${amount}`;
+    const text = [
+      `Um cliente marcou "já paguei" no CopyForge e o pedido está aguardando sua aprovação.`,
+      ``,
+      `Pedido: ${order.reference}`,
+      `Item: ${order.itemName} (${order.credits} créditos)`,
+      `Valor: ${amount}`,
+      `Cliente: ${order.userEmail ?? "(sem e-mail registrado)"}`,
+      ``,
+      `Confira o pagamento (PayPal/Pix) e aprove ou cancele no painel:`,
+      `${siteUrl}/admin`,
+      ``,
+      `Nada foi aprovado automaticamente — a liberação dos créditos continua manual, após a sua conferência.`,
+    ].join("\n");
+
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from:
+            process.env.EMAIL_FROM ||
+            "CopyForge <onboarding@resend.dev>",
+          to: [adminEmail],
+          subject,
+          text,
+        }),
+      });
+      if (!response.ok) {
+        console.error(
+          `[admin-alert] Resend recusou o aviso do pedido ${order.reference}: ` +
+            `HTTP ${response.status}`,
+        );
+        return { sent: false, reason: `resend-http-${response.status}` };
+      }
+    } catch (error) {
+      console.error(
+        `[admin-alert] Falha ao enviar aviso do pedido ${order.reference}:`,
+        error,
+      );
+      return { sent: false, reason: "send-failed" };
+    }
+
+    await ctx.runMutation(internal.manualPayments.markAdminNotified, {
+      orderId,
+    });
+    return { sent: true };
   },
 });
